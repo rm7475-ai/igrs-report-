@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="IGRS आख्या" />
+  <title>IGRS जांच आख्या टाइपिंग ऐप - By Rashid Mansoori</title>
+
+  <!-- App Logo / Favicon / PWA Manifest -->
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="apple-touch-icon" href="logo.png" />
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- Hindi Font (Noto Sans Devanagari) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Libraries for PDF & JPG Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Noto Sans Devanagari', 'Mangal', Arial, sans-serif;
+      background-color: #f3f4f6;
+      color: #111827;
+      padding-bottom: 40px;
+    }
+
+    /* Top Control Toolbar */
+    .toolbar {
+      background: #1e3a8a;
+      color: #ffffff;
+      padding: 10px 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .app-title {
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .app-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    button.btn {
+      background: #ffffff;
+      color: #1e3a8a;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.15s;
+    }
+
+    button.btn:hover {
+      background: #e0e7ff;
+    }
+
+    button.btn-primary {
+      background: #10b981;
+      color: #ffffff;
+    }
+
+    button.btn-primary:hover {
+      background: #059669;
+    }
+
+    button.btn-warning {
+      background: #f59e0b;
+      color: #ffffff;
+    }
+
+    button.btn-danger {
+      background: #ef4444;
+      color: #ffffff;
+    }
+
+    button.btn-dark {
+      background: #111827;
+      color: #ffffff;
+    }
+
+    /* Formatting Toolbar */
+    .format-bar {
+      background: #ffffff;
+      border-bottom: 1px solid #d1d5db;
+      padding: 8px 12px;
+      position: sticky;
+      top: 52px;
+      z-index: 90;
+    }
+
+    .format-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .fmt-btn {
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      color: #111827;
+      border-radius: 4px;
+      padding: 4px 10px;
+      font-size: 13px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .fmt-btn.active {
+      background: #1e3a8a;
+      color: #ffffff;
+      border-color: #1e3a8a;
+    }
+
+    /* Ad Slots (Hidden during Print / PDF / JPG Export) */
+    .ad-slot {
+      max-width: 210mm;
+      margin: 10px auto;
+      padding: 8px;
+      background: #ffffff;
+      border: 1px dashed #9ca3af;
+      border-radius: 6px;
+      text-align: center;
+      color: #6b7280;
+      font-size: 12px;
+    }
+
+    .ad-slot.hidden {
+      display: none !important;
+    }
+
+    /* A4 Report Paper */
+    .page-wrapper {
+      width: 100%;
+      overflow-x: hidden;
+      padding: 10px 6px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    #paper-scaler {
+      position: relative;
+      margin: 0 auto;
+    }
+
+    #report-paper {
+      background: #ffffff;
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      padding: 10mm 12mm;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+      color: #000000;
+      font-size: 13px;
+      line-height: 1.55;
+      overflow: visible;
+      transform-origin: top left;
+    }
+
+    .ref-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      line-height: 1.6;
+      overflow: visible;
+    }
+
+    .ref-input {
+      flex: 1;
+      border: none;
+      border-bottom: 1px dotted #4b5563;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 4px 6px;
+      line-height: 1.6;
+      color: #000000;
+      background: transparent;
+      outline: none;
+      overflow: visible;
+    }
+
+    /* Official 8-Row Table */
+    table.igrs-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1.5px solid #000000;
+      table-layout: fixed;
+    }
+
+    table.igrs-table td {
+      border: 1px solid #000000;
+      vertical-align: top;
+      overflow: visible;
+      word-wrap: break-word;
+    }
+
+    /* Compact Rows 01 - 07 */
+    .compact-row td {
+      padding: 3px 6px;
+      font-size: 11.5px;
+      line-height: 1.55;
+    }
+
+    .col-num {
+      width: 9%;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .col-label {
+      width: 47%;
+      font-weight: 600;
+    }
+
+    .col-input {
+      width: 44%;
+    }
+
+    .compact-input {
+      width: 100%;
+      border: none;
+      outline: none;
+      font-family: inherit;
+      font-size: 11.5px;
+      line-height: 1.55;
+      padding: 2px 3px;
+      background: transparent;
+      color: #000000;
+      resize: vertical;
+      min-height: 22px;
+      overflow: visible;
+    }
+
+    /* Row 08: Summary */
+    .summary-row td {
+      padding: 6px 8px;
+    }
+
+    .summary-title {
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    #field_08 {
+      width: 100%;
+      min-height: 135mm;
+      border: none;
+      outline: none;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.6;
+      padding: 4px 2px;
+      background: transparent;
+      color: #000000;
+      resize: vertical;
+      overflow: visible;
+    }
+
+    /* Footer Signature Section */
+    .report-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-top: 14px;
+      padding: 4px 2px;
+      line-height: 1.6;
+      overflow: visible;
+    }
+
+    .date-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .date-input {
+      border: none;
+      border-bottom: 1px dotted #4b5563;
+      font-family: inherit;
+      font-size: 13px;
+      padding: 3px 4px;
+      line-height: 1.6;
+      color: #000000;
+      background: transparent;
+      outline: none;
+      width: 130px;
+      overflow: visible;
+    }
+
+    .sign-box {
+      text-align: center;
+      min-width: 210px;
+      font-size: 12.5px;
+      line-height: 1.6;
+    }
+
+    .sign-box input {
+      width: 100%;
+      border: none;
+      text-align: center;
+      font-family: inherit;
+      font-size: 12.5px;
+      line-height: 1.6;
+      padding: 2px 4px;
+      background: transparent;
+      color: #000000;
+      outline: none;
+      overflow: visible;
+    }
+
+    /* App Footer (AdSense compliance links) */
+    .site-footer {
+      max-width: 210mm;
+      margin: 14px auto 0;
+      padding: 10px 12px;
+      text-align: center;
+      font-size: 12px;
+      color: #4b5563;
+    }
+
+    .site-footer a {
+      color: #1e3a8a;
+      text-decoration: none;
+      margin: 0 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 14px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      width: 100%;
+      max-width: 480px;
+      max-height: 85vh;
+      overflow-y: auto;
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #e5e7eb;
+      padding-bottom: 8px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #1e3a8a;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: #6b7280;
+    }
+
+    .report-list-item {
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      color: #ffffff;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      z-index: 300;
+      display: none;
+    }
+
+
+    /* Mode Switcher */
+    .mode-switch {
+      display: inline-flex;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #f9fafb;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: #374151;
+      padding: 4px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: #1e3a8a;
+      color: #ffffff;
+    }
+
+    /* Plain Page Report Mode */
+    #plain-section {
+      display: none;
+    }
+
+    #plain_title {
+      width: 100%;
+      border: none;
+      border-bottom: 1.5px solid #111827;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+      padding: 6px 4px;
+      margin-bottom: 10px;
+      background: transparent;
+      color: #000000;
+      outline: none;
+    }
+
+    #plain_report {
+      width: 100%;
+      min-height: 235mm;
+      border: none;
+      outline: none;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.6;
+      padding: 4px 2px;
+      background: transparent;
+      color: #000000;
+      resize: vertical;
+      overflow: visible;
+    }
+
+    /* Print Styling (Native A4 PDF Print Preview) */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 5mm;
+      }
+
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+      }
+
+      .toolbar,
+      .format-bar,
+      .ad-slot,
+      .site-footer,
+      .modal-backdrop,
+      .toast {
+        display: none !important;
+      }
+
+      .page-wrapper {
+        padding: 0 !important;
+        overflow: visible !important;
+        display: block !important;
+      }
+
+      #paper-scaler {
+        width: auto !important;
+        height: auto !important;
+      }
+
+      #report-paper {
+        width: 100% !important;
+        max-height: 285mm !important;
+        min-height: auto !important;
+        margin: 0 !important;
+        padding: 4mm 6mm !important;
+        box-shadow: none !important;
+        transform: none !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+
+      .compact-row td {
+        padding: 2px 5px !important;
+        font-size: 10.5px !important;
+        line-height: 1.35 !important;
+      }
+
+      .summary-row td {
+        padding: 4px 6px !important;
+      }
+
+      .compact-input,
+      .ref-input,
+      .date-input,
+      .sign-box input,
+      #field_08,
+      #plain_report {
+        overflow: visible !important;
+        line-height: 1.45 !important;
+        resize: none !important;
+        border-bottom: none !important;
+      }
+
+      #field_08 {
+        min-height: 115mm !important;
+        max-height: 165mm !important;
+      }
+
+      #plain_report {
+        min-height: 235mm !important;
+        max-height: 250mm !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Main Toolbar -->
+  <div class="toolbar">
+    <div class="toolbar-row">
+      <div class="app-title">
+        <img src="logo.png" alt="IGRS Logo" class="app-logo" />
+        <span>IGRS जांच आख्या ऐप</span>
+      </div>
+      <div class="btn-group">
+        <button class="btn" onclick="saveReport()">💾 सेव करें</button>
+        <button class="btn" onclick="openSavedModal()">📂 सेव्ड रिपोर्ट्स (<span id="savedCount">0</span>)</button>
+        <button class="btn btn-primary" onclick="printPDF()">🖨️ PDF प्रिंट</button>
+        <button class="btn btn-warning" onclick="downloadDirectPDF()">📥 PDF डाउनलोड</button>
+        <button class="btn btn-dark" onclick="openShareModal()">📤 शेयर करें</button>
+        <button class="btn btn-danger" onclick="clearForm()">🧹 साफ़ करें</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Text Formatting Bar -->
+  <div class="format-bar">
+    <div class="format-inner">
+      <div class="mode-switch">
+        <button class="mode-btn active" id="btnModeTable" onclick="setMode('table')">📋 IGRS टेबल</button>
+        <button class="mode-btn" id="btnModePlain" onclick="setMode('plain')">📄 सादा पेज</button>
+      </div>
+      <span><strong>फॉन्ट:</strong></span>
+      <button class="fmt-btn" onclick="changeFontSize(-1)">A-</button>
+      <span id="fontSizeVal">13px</span>
+      <button class="fmt-btn" onclick="changeFontSize(1)">A+</button>
+      <button class="fmt-btn" id="btnBold" onclick="toggleBold()"><strong>B</strong></button>
+      <button class="fmt-btn" id="btnUnderline" onclick="toggleUnderline()"><u>U</u></button>
+      <button class="fmt-btn" onclick="toggleAds()" style="margin-left:auto;">Ad प्रीव्यू</button>
+    </div>
+  </div>
+
+  <!-- Top Ad Slot (Print-Safe) -->
+  <div class="ad-slot" id="adTop">
+    <!-- Google AdSense कोड यहाँ पेस्ट करें -->
+    विज्ञापन स्थान (Top Banner Ad - प्रिंट/PDF में नहीं दिखेगा)
+  </div>
+
+  <!-- A4 Report Area -->
+  <div class="page-wrapper">
+    <div id="paper-scaler">
+      <div id="report-paper">
+      <!-- IGRS 8-Row Table Section -->
+      <div id="igrs-section">
+      <div class="ref-row">
+        <span>आई०जी०आर०एस० सन्दर्भ संख्या –</span>
+        <input type="text" id="ref_no" class="ref-input" placeholder="यहाँ सन्दर्भ संख्या टाइप करें" />
+      </div>
+
+      <table class="igrs-table">
+        <tbody>
+          <tr class="compact-row">
+            <td class="col-num">01</td>
+            <td class="col-label">आवेदक/शिकायतकर्ता का नाम/पिता का नाम व पता व मो०नम्बर</td>
+            <td class="col-input"><textarea id="field_01" class="compact-input" rows="2" placeholder="यहाँ लिखें..."></textarea></td>
+          </tr>
+          <tr class="compact-row">
+            <td class="col-num">02</td>
+            <td class="col-label">जांच करने वाले जांच अधिकारी का नाम व पदनाम व मोबाइल नम्बर</td>
+            <td class="col-input"><textarea id="field_02" class="compact-input" rows="2" placeholder="यहाँ लिखें..."></textarea></td>
+          </tr>
+          <tr class="compact-row">
+            <td class="col-num">03</td>
+            <td class="col-label">अभिलेखीय साक्ष्य/शिकायतकर्ता का बयान व जांच के समय का जी०पी०एस० फोटो</td>
+            <td class="col-input"><textarea id="field_03" class="compact-input" rows="2" placeholder="यहाँ लिखें..."></textarea></td>
+          </tr>
+          <tr class="compact-row">
+            <td class="col-num">04</td>
+            <td class="col-label">स्पॉट मेमो जिसमें दो स्वतंत्र गवाहों के बयान व मोबाइल नम्बर अंकित हो (बयान में जांच अधिकारी के हस्ताक्षर अनिवार्य है।)</td>
+            <td class="col-input"><textarea id="field_04" class="compact-input" rows="2" placeholder="यहाँ लिखें..."></textarea></td>
+          </tr>
+          <tr class="compact-row">
+            <td class="col-num">05</td>
+            <td class="col-label">कार्यवाही का विवरण/प्रस्तावित कार्यवाही का विवरण।</td>
+            <td class="col-input"><textarea id="field_05" class="compact-input" rows="1" placeholder="यहाँ लिखें..."></textarea></td>
+          </tr>
+          <tr class="compact-row">
+            <td class="col-num">06</td>
+            <td class="col-label">यदि मामला न्यायालय में विचाराधीन हो तो न्यायालय का नाम व वाद संख्या व पेशी दिनांक।</td>
+            <td class="col-input"><textarea id="field_06" class="compact-input" rows="2" placeholder="यहाँ लिखें..."></textarea></td>
+          </tr>
+          <tr class="compact-row">
+            <td class="col-num">07</td>
+            <td class="col-label">यदि आवश्यकतानुसार कार्यवाही की गयी हो तो उसका विवरण।</td>
+            <td class="col-input"><textarea id="field_07" class="compact-input" rows="1" placeholder="यहाँ लिखें..."></textarea></td>
+          </tr>
+          <tr class="summary-row">
+            <td class="col-num">08</td>
+            <td colspan="2">
+              <span class="summary-title">जांच का सारांशः–</span>
+              <textarea id="field_08" rows="18" placeholder="यहाँ पूरी जांच आख्या का सारांश टाइप करें..."></textarea>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+
+      <!-- Plain Page (सादा पेज) Section -->
+      <div id="plain-section">
+        <input type="text" id="plain_title" placeholder="रिपोर्ट का शीर्षक लिखें (जैसे: आख्या / प्रार्थना पत्र / जांच रिपोर्ट)" />
+        <textarea id="plain_report" rows="28" placeholder="यहाँ सादे पेज पर अपनी पूरी रिपोर्ट टाइप करें..."></textarea>
+      </div>
+
+      <div class="report-footer">
+        <div class="date-box">
+          <span>दिनांक :-</span>
+          <input type="text" id="report_date" class="date-input" placeholder="DD/MM/YYYY" />
+        </div>
+        <div class="sign-box">
+          <input type="text" id="off_name" value="जांच अधिकारी के नाम" />
+          <input type="text" id="off_post" value="पदनाम" />
+          <input type="text" id="off_mob" value="मोबाइल नम्बर।" />
+        </div>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Ad Slot (Print-Safe) -->
+  <div class="ad-slot" id="adBottom">
+    <!-- Google AdSense कोड यहाँ पेस्ट करें -->
+    विज्ञापन स्थान (Bottom Banner Ad - प्रिंट/PDF में नहीं दिखेगा)
+  </div>
+
+  <!-- Compliance Footer -->
+  <div class="site-footer">
+    <a onclick="openInfoModal('about')">About Us</a> |
+    <a onclick="openInfoModal('privacy')">Privacy Policy</a> |
+    <a onclick="openInfoModal('contact')">Contact Us</a>
+    <div style="margin-top:4px;">सभी रिपोर्ट्स आपके डिवाइस में स्थानीय रूप से सेव होती हैं।</div>
+    <div style="margin-top:4px; font-weight:700; color:#1e3a8a;">App By: Rashid Mansoori</div>
+  </div>
+
+  <!-- Saved Reports Modal (100+ reports) -->
+  <div class="modal-backdrop" id="savedModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">सेव की गई रिपोर्ट्स</div>
+        <button class="close-btn" onclick="closeModal('savedModal')">×</button>
+      </div>
+      <div id="savedList"></div>
+    </div>
+  </div>
+
+  <!-- Share Modal (PDF / JPG + WhatsApp / Gmail) -->
+  <div class="modal-backdrop" id="shareModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">रिपोर्ट शेयर / डाउनलोड करें</div>
+        <button class="close-btn" onclick="closeModal('shareModal')">×</button>
+      </div>
+      <div style="margin-bottom:12px; font-size:14px;">
+        <strong>फॉर्मेट चुनें:</strong><br/>
+        <label style="margin-right:16px;"><input type="radio" name="exportFmt" value="pdf" checked /> PDF फाइल</label>
+        <label><input type="radio" name="exportFmt" value="jpg" /> JPG इमेज</label>
+      </div>
+      <div class="btn-group" style="flex-direction:column; align-items:stretch;">
+        <button class="btn btn-primary" onclick="handleShare('whatsapp')">📱 WhatsApp पर शेयर करें</button>
+        <button class="btn btn-warning" onclick="handleShare('gmail')">✉️ Gmail से भेजें</button>
+        <button class="btn btn-dark" onclick="handleShare('download')">⬇️ केवल डिवाइस में डाउनलोड करें</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Info Modal (About/Privacy/Contact) -->
+  <div class="modal-backdrop" id="infoModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title" id="infoTitle">जानकारी</div>
+        <button class="close-btn" onclick="closeModal('infoModal')">×</button>
+      </div>
+      <div id="infoBody" style="font-size:13.5px; line-height:1.6;"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const FIELDS = [
+      'ref_no', 'field_01', 'field_02', 'field_03', 'field_04',
+      'field_05', 'field_06', 'field_07', 'field_08',
+      'plain_title', 'plain_report',
+      'report_date', 'off_name', 'off_post', 'off_mob'
+    ];
+
+    let fontSize = 13;
+    let isBold = false;
+    let isUnderline = false;
+    let currentMode = 'table';
+
+    function setMode(mode) {
+      currentMode = mode;
+      const isPlain = mode === 'plain';
+      document.getElementById('igrs-section').style.display = isPlain ? 'none' : 'block';
+      document.getElementById('plain-section').style.display = isPlain ? 'block' : 'none';
+      document.getElementById('btnModeTable').classList.toggle('active', !isPlain);
+      document.getElementById('btnModePlain').classList.toggle('active', isPlain);
+      saveDraft();
+      setTimeout(fitPaperToScreen, 50);
+    }
+    const STORAGE_KEY_DRAFT = 'igrs_draft_v2';
+    const STORAGE_KEY_REPORTS = 'igrs_saved_reports_v2';
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 2500);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    // Formatting Controls
+    function applyFormatting() {
+      ['field_08', 'plain_report'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.style.fontSize = fontSize + 'px';
+          el.style.fontWeight = isBold ? '700' : '400';
+          el.style.textDecoration = isUnderline ? 'underline' : 'none';
+        }
+      });
+      document.getElementById('fontSizeVal').textContent = fontSize + 'px';
+      document.getElementById('btnBold').classList.toggle('active', isBold);
+      document.getElementById('btnUnderline').classList.toggle('active', isUnderline);
+      saveDraft();
+    }
+
+    function changeFontSize(delta) {
+      fontSize = Math.min(24, Math.max(9, fontSize + delta));
+      applyFormatting();
+    }
+
+    function toggleBold() { isBold = !isBold; applyFormatting(); }
+    function toggleUnderline() { isUnderline = !isUnderline; applyFormatting(); }
+
+    function toggleAds() {
+      document.getElementById('adTop').classList.toggle('hidden');
+      document.getElementById('adBottom').classList.toggle('hidden');
+    }
+
+    // Form Data Helpers
+    function getFormData() {
+      const data = { fontSize, isBold, isUnderline, currentMode };
+      FIELDS.forEach(id => { data[id] = document.getElementById(id).value; });
+      return data;
+    }
+
+    function setFormData(data) {
+      if (!data) return;
+      FIELDS.forEach(id => {
+        if (data[id] !== undefined) document.getElementById(id).value = data[id];
+      });
+      if (data.fontSize) fontSize = data.fontSize;
+      isBold = !!data.isBold;
+      isUnderline = !!data.isUnderline;
+      setMode(data.currentMode || 'table');
+      applyFormatting();
+    }
+
+    function saveDraft() {
+      try {
+        localStorage.setItem(STORAGE_KEY_DRAFT, JSON.stringify(getFormData()));
+      } catch (e) {}
+    }
+
+    function loadDraft() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_DRAFT);
+        if (raw) setFormData(JSON.parse(raw));
+      } catch (e) {}
+    }
+
+    // Save up to 150 reports
+    function getReports() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_REPORTS) || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function updateSavedCount() {
+      document.getElementById('savedCount').textContent = getReports().length;
+    }
+
+    function saveReport() {
+      const list = getReports();
+      const data = getFormData();
+      const title = (currentMode === 'plain' ? data.plain_title : data.ref_no) || data.field_01 || ('रिपोर्ट #' + (list.length + 1));
+      list.unshift({
+        id: Date.now(),
+        title: title.slice(0, 40),
+        date: new Date().toLocaleString('hi-IN'),
+        data
+      });
+      if (list.length > 150) list.pop();
+      localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(list));
+      updateSavedCount();
+      showToast('रिपोर्ट सफलतापूर्वक सेव हो गई!');
+    }
+
+    function openSavedModal() {
+      const list = getReports();
+      const container = document.getElementById('savedList');
+      if (list.length === 0) {
+        container.innerHTML = '<p style="color:#6b7280;font-size:13px;">अभी कोई रिपोर्ट सेव नहीं है।</p>';
+      } else {
+        container.innerHTML = list.map(item => `
+          <div class="report-list-item">
+            <div>
+              <strong>${item.title}</strong><br/>
+              <small style="color:#6b7280;">${item.date}</small>
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-primary" onclick="loadReport(${item.id})">खोलें</button>
+              <button class="btn btn-danger" onclick="deleteReport(${item.id})">हटाएँ</button>
+            </div>
+          </div>
+        `).join('');
+      }
+      openModal('savedModal');
+    }
+
+    function loadReport(id) {
+      const item = getReports().find(r => r.id === id);
+      if (item) {
+        setFormData(item.data);
+        closeModal('savedModal');
+        showToast('रिपोर्ट लोड हो गई!');
+      }
+    }
+
+    function deleteReport(id) {
+      const list = getReports().filter(r => r.id !== id);
+      localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(list));
+      updateSavedCount();
+      openSavedModal();
+    }
+
+    function clearForm() {
+      if (!confirm('क्या आप पूरा फॉर्म साफ़ करना चाहते हैं?')) return;
+      FIELDS.forEach(id => {
+        if (id === 'off_name') document.getElementById(id).value = 'जांच अधिकारी के नाम';
+        else if (id === 'off_post') document.getElementById(id).value = 'पदनाम';
+        else if (id === 'off_mob') document.getElementById(id).value = 'मोबाइल नम्बर।';
+        else document.getElementById(id).value = '';
+      });
+      saveDraft();
+      showToast('फॉर्म साफ़ कर दिया गया।');
+    }
+
+    // Native Browser Print Preview (window.print)
+    function printPDF() {
+      try {
+        window.print();
+      } catch (e) {
+        showToast('प्रिंट प्रीव्यू उपलब्ध नहीं है, कृपया PDF डाउनलोड चुनें।');
+      }
+    }
+
+    // Canvas Export with Devanagari Matra-Clipping Fix
+    async function capturePaperCanvas() {
+      const paper = document.getElementById('report-paper');
+      return await html2canvas(paper, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        onclone: (clonedDoc) => {
+          const clonedPaper = clonedDoc.getElementById('report-paper');
+          clonedPaper.style.boxShadow = 'none';
+          clonedPaper.style.transform = 'none';
+          const clonedScaler = clonedDoc.getElementById('paper-scaler');
+          if (clonedScaler) {
+            clonedScaler.style.width = 'auto';
+            clonedScaler.style.height = 'auto';
+          }
+          const inputs = clonedPaper.querySelectorAll('input, textarea');
+          inputs.forEach(el => {
+            const div = clonedDoc.createElement('div');
+            const cs = window.getComputedStyle(el);
+            div.style.fontFamily = cs.fontFamily;
+            div.style.fontSize = cs.fontSize;
+            div.style.fontWeight = cs.fontWeight;
+            div.style.textDecoration = cs.textDecoration;
+            div.style.textAlign = cs.textAlign;
+            div.style.color = '#000000';
+            div.style.lineHeight = '1.65';
+            div.style.padding = '3px 4px';
+            div.style.whiteSpace = 'pre-wrap';
+            div.style.wordBreak = 'break-word';
+            div.style.overflow = 'visible';
+            div.style.minHeight = el.id === 'field_08' ? '125mm' : (el.id === 'plain_report' ? '220mm' : 'auto');
+            div.textContent = el.value || '';
+            el.parentNode.replaceChild(div, el);
+          });
+        }
+      });
+    }
+
+    async function generateExportBlob(format) {
+      showToast(format === 'pdf' ? 'PDF बन रही है...' : 'JPG इमेज बन रही है...');
+      const canvas = await capturePaperCanvas();
+      if (format === 'jpg') {
+        return new Promise(resolve => {
+          canvas.toBlob(blob => resolve({ blob, filename: 'IGRS_Report.jpg', mime: 'image/jpeg' }), 'image/jpeg', 0.95);
+        });
+      } else {
+        const imgData = canvas.toDataURL('image/jpeg', 0.95);
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pdfW = pdf.internal.pageSize.getWidth();
+        const pdfH = (canvas.height * pdfW) / canvas.width;
+        pdf.addImage(imgData, 'JPEG', 0, 0, pdfW, Math.min(pdfH, pdf.internal.pageSize.getHeight()));
+        const blob = pdf.output('blob');
+        return { blob, filename: 'IGRS_Report.pdf', mime: 'application/pdf' };
+      }
+    }
+
+    async function downloadDirectPDF() {
+      const { blob, filename } = await generateExportBlob('pdf');
+      triggerDownload(blob, filename);
+      showToast('PDF डाउनलोड हो गई!');
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function openShareModal() { openModal('shareModal'); }
+
+    async function handleShare(target) {
+      const fmt = document.querySelector('input[name="exportFmt"]:checked').value;
+      const { blob, filename, mime } = await generateExportBlob(fmt);
+      const file = new File([blob], filename, { type: mime });
+
+      if (target === 'download') {
+        triggerDownload(blob, filename);
+        closeModal('shareModal');
+        showToast(filename + ' डाउनलोड हो गई!');
+        return;
+      }
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: 'IGRS जांच आख्या',
+            text: 'IGRS जांच आख्या रिपोर्ट संलग्न है।'
+          });
+          closeModal('shareModal');
+          return;
+        } catch (err) {}
+      }
+
+      // Fallback: download file & open WhatsApp / Gmail
+      triggerDownload(blob, filename);
+      const refText = encodeURIComponent('IGRS जांच आख्या (' + (document.getElementById('ref_no').value || '') + ')');
+      if (target === 'whatsapp') {
+        window.open('https://wa.me/?text=' + refText, '_blank');
+      } else if (target === 'gmail') {
+        window.open('https://mail.google.com/mail/?view=cm&su=' + refText, '_blank');
+      }
+      closeModal('shareModal');
+      showToast('फाइल डाउनलोड हुई, अब अटैच करके भेजें।');
+    }
+
+    function openInfoModal(type) {
+      const title = document.getElementById('infoTitle');
+      const body = document.getElementById('infoBody');
+      if (type === 'about') {
+        title.textContent = 'About Us';
+        body.textContent = 'यह ऐप उत्तर प्रदेश IGRS जांच आख्या को मोबाइल व कंप्यूटर पर आसानी से टाइप करने, सेव करने और PDF/JPG में शेयर करने के लिए बनाया गया है। (App By: Rashid Mansoori)';
+      } else if (type === 'privacy') {
+        title.textContent = 'Privacy Policy';
+        body.textContent = 'आपकी टाइप की गई सभी रिपोर्ट्स और जानकारी केवल आपके अपने डिवाइस (ब्राउज़र localStorage) में सुरक्षित रहती हैं। किसी भी बाहरी सर्वर पर डेटा नहीं भेजा जाता।';
+      } else {
+        title.textContent = 'Contact Us';
+        body.textContent = 'संपर्क या सुझाव के लिए मोबाइल नम्बर: 8090272648 (Rashid Mansoori)';
+      }
+      openModal('infoModal');
+    }
+
+    // Auto-save listener
+    FIELDS.forEach(id => {
+      document.getElementById(id).addEventListener('input', saveDraft);
+    });
+
+    // Auto-fit A4 paper to mobile screen width
+    function fitPaperToScreen() {
+      const wrapper = document.querySelector('.page-wrapper');
+      const scaler = document.getElementById('paper-scaler');
+      const paper = document.getElementById('report-paper');
+      if (!wrapper || !scaler || !paper) return;
+
+      paper.style.transform = 'none';
+      const availableWidth = wrapper.clientWidth - 12;
+      const paperWidth = paper.offsetWidth;
+      const paperHeight = paper.offsetHeight;
+
+      if (availableWidth < paperWidth) {
+        const scale = availableWidth / paperWidth;
+        paper.style.transform = `scale(${scale})`;
+        scaler.style.width = `${paperWidth * scale}px`;
+        scaler.style.height = `${paperHeight * scale}px`;
+      } else {
+        paper.style.transform = 'none';
+        scaler.style.width = `${paperWidth}px`;
+        scaler.style.height = 'auto';
+      }
+    }
+
+    window.addEventListener('resize', fitPaperToScreen);
+    window.addEventListener('load', fitPaperToScreen);
+    document.querySelectorAll('textarea').forEach(el => {
+      el.addEventListener('input', fitPaperToScreen);
+    });
+
+    loadDraft();
+    updateSavedCount();
+    setTimeout(fitPaperToScreen, 100);
+  </script>
+</body>
+</html>
